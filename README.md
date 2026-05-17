@@ -13,6 +13,7 @@ A linux CLI implementation for *Hillstone Secure Connect VPN Client*
 
 # Python dependencies
 
+ - python 3
  - scapy (Python module)
  - cryptography (Python module)
  - nmcli
@@ -57,7 +58,7 @@ pip install -r requirements.txt
 # Usage
 
 ```bash
-sudo ./hillstoneux.py -c config.json
+sudo ./hillstonux -c config.json
 ```
 
 It can also be started as a systemd service. An example service file is provided in systemd/hilldustWrapper.service. You may also use the install.py to configure the systemd service and start it automatically at system startup

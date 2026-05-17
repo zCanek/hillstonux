@@ -1,0 +1,52 @@
+from . import hillstone
+import scapy.all
+
+
+class Client(hillstone.ClientCore):
+    def __init__(self):
+        super().__init__()
+        import socket
+
+        self.outbound_sa = None
+        self.inbound_sa = None
+        self.udp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    def new_key(self):
+        super().new_key()
+        crypt_algo = 'AES-CBC' if self.enc_alg == b"\0\x0c" else '3DES'
+        auth_algo  = 'HMAC-MD5-96' if self.auth_alg == b"\0\x01" else 'HMAC-SHA1-96'
+        self.outbound_sa = scapy.all.SecurityAssociation(
+            proto=scapy.all.ESP,
+            spi=self.ipsec_param.out_spi,
+            crypt_algo=crypt_algo,
+            crypt_key=self.ipsec_param.out_crypt_key,
+            auth_algo=auth_algo,
+            auth_key=self.ipsec_param.out_auth_key,
+        )
+        self.inbound_sa = scapy.all.SecurityAssociation(
+            proto=scapy.all.ESP,
+            spi=self.ipsec_param.in_spi,
+            crypt_algo=crypt_algo,
+            crypt_key=self.ipsec_param.in_crypt_key,
+            auth_algo=auth_algo,
+            auth_key=self.ipsec_param.in_auth_key,
+        )
+
+    def _encap(self, datagram: bytes):
+        raw = scapy.all.raw(scapy.all.IP() / scapy.all.IP(datagram))
+        return self.outbound_sa.encrypt(
+            scapy.all.IP(raw), iv=self.ipsec_param.out_iv
+        ).payload
+
+    def _decap(self, datagram: bytes):
+        raw = scapy.all.raw(scapy.all.IP() / scapy.all.ESP(datagram))
+        return self.inbound_sa.decrypt(scapy.all.IP(raw)).payload
+
+    def recv(self) -> bytes:
+        d, _ = self.udp_socket.recvfrom(8192)
+        return bytes(self._decap(d))
+
+    def send(self, datagram: bytes):
+        return self.udp_socket.sendto(
+            bytes(self._encap(datagram)), (self.server_host, self.server_udp_port)
+        )

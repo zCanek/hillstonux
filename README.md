@@ -25,10 +25,12 @@ A linux CLI implementation for *Hillstone Secure Connect VPN Client*
 git clone https://github.com/zCanek/hillstonux.git
 ```
 
-2. Create a virtual environment in python
+2. Create a virtual environment in python and get in
 
 ```bash
+cd hillstonux
 python -m venv .venv
+source .venv/bin/activate
 ```
 
 3. Install python dependencies
